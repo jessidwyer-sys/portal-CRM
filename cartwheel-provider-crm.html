@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartwheel — Provider CRM</title>
+<style>
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4f0;
+    --color-background-tertiary: #eeecea;
+    --color-background-info: #e6f1fb;
+    --color-background-success: #eaf3de;
+    --color-background-warning: #faeeda;
+    --color-background-danger: #fcebeb;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-text-tertiary: #888780;
+    --color-text-info: #185fa5;
+    --color-text-success: #3b6d11;
+    --color-text-warning: #854f0b;
+    --color-text-danger: #a32d2d;
+    --color-border-tertiary: rgba(26,26,24,0.15);
+    --color-border-secondary: rgba(26,26,24,0.3);
+    --color-border-primary: rgba(26,26,24,0.4);
+    --color-border-info: #378add;
+    --color-border-success: #639922;
+    --color-border-warning: #ba7517;
+    --color-border-danger: #e24b4a;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --border-radius-xl: 16px;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-background-tertiary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* TOP NAV */
+  .nav {
+    background: var(--color-background-primary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-brand-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #1D9E75;
+  }
+  .nav-breadcrumb {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-breadcrumb span { color: var(--color-text-secondary); }
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: #FAEEDA;
+    color: #854F0B;
+    border: 0.5px solid #BA7517;
+  }
+
+  /* PAGE LAYOUT */
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* ALL CRM STYLES */
+  .crm { padding: 0; }
+  .top-bar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px; }
+  .identity { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--color-background-info); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 15px; color: var(--color-text-info); flex-shrink: 0; }
+  .pname { font-size: 19px; font-weight: 500; color: var(--color-text-primary); }
+  .pmeta { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .last-updated { font-size: 11px; color: var(--color-text-tertiary); }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { font-size: 12px; padding: 5px 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); cursor: pointer; transition: background 0.15s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn-info { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+
+  .status-bar { display: flex; align-items: center; gap: 8px; margin-bottom: .75rem; flex-wrap: wrap; }
+  .sbadge { font-size: 12px; font-weight: 500; padding: 4px 13px; border-radius: 99px; }
+  .sb-onboard { background: var(--color-background-info); color: var(--color-text-info); }
+  .sb-active { background: var(--color-background-success); color: var(--color-text-success); }
+  .sb-paused { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .sb-offboard { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .status-note { font-size: 11px; color: var(--color-text-tertiary); }
+
+  .flags-row { display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; min-height: 26px; }
+  .flags-label { font-size: 11px; color: var(--color-text-tertiary); flex-shrink: 0; }
+  .flag-pill { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 99px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border: 1px solid; transition: opacity 0.15s; }
+  .flag-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .fp-clinical { background: var(--color-background-danger); color: var(--color-text-danger); border-color: var(--color-border-danger); }
+  .fp-churn { background: #FAEEDA; color: #854F0B; border-color: #BA7517; }
+  .fp-caseload { background: var(--color-background-warning); color: var(--color-text-warning); border-color: var(--color-border-warning); }
+  .flag-pill.inactive { opacity: 0.3; }
+
+  .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px; display: inline-block; }
+  .bg { background: var(--color-background-success); color: var(--color-text-success); }
+  .bb { background: var(--color-background-info); color: var(--color-text-info); }
+  .by { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .bgr { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-secondary); }
+  .br { background: var(--color-background-danger); color: var(--color-text-danger); }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .mcard { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+  .mlabel { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; }
+  .mval { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .msub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+  .bar { height: 3px; background: var(--color-border-tertiary); border-radius: 99px; margin-top: 7px; }
+  .bar-fill { height: 3px; border-radius: 99px; }
+  .w2-cap-warn { font-size: 10px; color: var(--color-text-warning); margin-top: 3px; display: none; }
+
+  .tab-row { display: flex; gap: 0; margin-bottom: 1.25rem; border-bottom: 0.5px solid var(--color-border-tertiary); overflow-x: auto; background: var(--color-background-primary); border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0; padding: 0 1rem; }
+  .tab { font-size: 13px; padding: 12px 15px; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -0.5px; white-space: nowrap; transition: color 0.15s; }
+  .tab:hover { color: var(--color-text-primary); }
+  .tab.active { color: var(--color-text-primary); border-bottom-color: var(--color-text-primary); font-weight: 500; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .two-col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; margin-bottom: 12px; }
+  .three-col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap: 12px; margin-bottom: 12px; }
+  .full { margin-bottom: 12px; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px; }
+  .ctitle { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+  .frow { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 0.5px solid var(--color-border-tertiary); gap: 10px; }
+  .frow:last-child { border-bottom: none; }
+  .fkey { font-size: 13px; color: var(--color-text-secondary); flex-shrink: 0; }
+  .fval { font-size: 13px; color: var(--color-text-primary); text-align: right; }
+  .fval.mono { font-family: var(--font-mono); font-size: 12px; }
+
+  textarea.tn { width: 100%; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 7px 9px; font-size: 13px; font-family: var(--font-sans); color: var(--color-text-primary); background: var(--color-background-primary); resize: vertical; min-height: 60px; line-height: 1.5; }
+  textarea.tn:focus { outline: none; border-color: var(--color-border-info); }
+  select.fsel { font-size: 12px; padding: 5px 8px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); }
+  input[type=date].di, input[type=text].di { font-size: 12px; padding: 4px 8px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); }
+  .notes-link { font-size: 12px; color: var(--color-text-info); text-decoration: none; }
+  .notes-link:hover { text-decoration: underline; }
+  .divider { height: 0.5px; background: var(--color-border-tertiary); margin: 12px 0; }
+  .section-label { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+  .prod-note { font-size: 11px; color: var(--color-text-tertiary); border-left: 2px solid var(--color-border-secondary); padding-left: 8px; margin-top: 10px; line-height: 1.4; }
+
+  .call-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .call-row:last-child { border-bottom: none; }
+  .call-check { width: 14px; height: 14px; accent-color: #0F6E56; cursor: pointer; margin-top: 2px; flex-shrink: 0; }
+  .call-label { font-size: 13px; color: var(--color-text-primary); }
+  .call-note { font-size: 11px; color: var(--color-text-tertiary); margin-top: 1px; }
+
+  .out-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .out-btn { font-size: 12px; padding: 4px 12px; border-radius: 99px; border: 1.5px solid; cursor: pointer; background: transparent; font-family: var(--font-sans); color: var(--color-text-secondary); border-color: var(--color-border-secondary); transition: background 0.15s; }
+  .out-btn:hover { background: var(--color-background-secondary); }
+  .sel-off { background: var(--color-background-danger) !important; color: var(--color-text-danger) !important; border-color: var(--color-border-danger) !important; }
+  .sel-pause { background: var(--color-background-warning) !important; color: var(--color-text-warning) !important; border-color: var(--color-border-warning) !important; }
+  .sel-retain { background: var(--color-background-success) !important; color: var(--color-text-success) !important; border-color: var(--color-border-success) !important; }
+
+  .et-row { display: flex; gap: 6px; }
+  .et-btn { font-size: 12px; padding: 4px 11px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); cursor: pointer; background: transparent; color: var(--color-text-secondary); font-family: var(--font-sans); }
+  .et-active-1099 { background: var(--color-background-info) !important; color: var(--color-text-info) !important; border-color: var(--color-border-info) !important; }
+  .et-active-w2 { background: var(--color-background-warning) !important; color: var(--color-text-warning) !important; border-color: var(--color-border-warning) !important; }
+
+  .warn-banner { background: var(--color-background-warning); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 12px; color: var(--color-text-warning); margin-bottom: 12px; display: none; }
+  .warn-banner.show { display: block; }
+  .warn-banner.danger { background: var(--color-background-danger); border-color: var(--color-border-danger); color: var(--color-text-danger); }
+
+  .cq-flag-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .cq-flag-row:last-child { border-bottom: none; }
+  .cq-check { width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; margin-top: 2px; }
+  .cq-check.danger { accent-color: #A32D2D; }
+  .cq-check.warn { accent-color: #BA7517; }
+  .cq-check.amber { accent-color: #854F0B; }
+  .cq-label { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .cq-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+  .cq-fields { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .flabel { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .cq-history { margin-top: 8px; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 6px; }
+  .cq-entry { font-size: 12px; color: var(--color-text-secondary); padding: 4px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .cq-entry:last-child { border-bottom: none; }
+  .cq-date { color: var(--color-text-tertiary); }
+
+  .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 0.5px solid var(--color-border-tertiary); gap: 8px; }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { font-size: 12px; color: var(--color-text-secondary); flex-shrink: 0; }
+  .metric-val { font-size: 12px; color: var(--color-text-primary); text-align: right; display: flex; align-items: center; gap: 6px; }
+  .metric-target { font-size: 11px; color: var(--color-text-tertiary); }
+  .path-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+  .path-desc { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 10px; }
+  .ins-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .timeline { display: flex; margin: 8px 0 4px; }
+  .tstep { flex: 1; text-align: center; position: relative; }
+  .tstep:not(:last-child)::after { content: ''; position: absolute; top: 8px; left: 50%; width: 100%; height: 1px; background: var(--color-border-secondary); z-index: 0; }
+  .tdot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--color-border-secondary); background: var(--color-background-primary); margin: 0 auto 4px; position: relative; z-index: 1; }
+  .tdot.done { background: var(--color-background-success); border-color: var(--color-border-success); }
+  .tdot.now { background: var(--color-background-info); border-color: var(--color-border-info); }
+  .tlabel { font-size: 11px; color: var(--color-text-secondary); }
+  .tdate { font-size: 10px; color: var(--color-text-tertiary); margin-top: 1px; }
+
+  .pause-summary { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; margin-bottom: 12px; }
+  .ps-label { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 2px; }
+  .ps-val { font-size: 13px; color: var(--color-text-primary); }
+
+  /* PRODUCT FLAGS */
+  .pf-panel { margin-top: 2rem; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 1.25rem; }
+  .pf-panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+  .pf-panel-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .pf-view-row { display: flex; gap: 6px; }
+  .pf-view-btn { font-size: 12px; padding: 4px 14px; border-radius: 99px; border: 1.5px solid var(--color-border-secondary); cursor: pointer; background: transparent; font-family: var(--font-sans); color: var(--color-text-secondary); }
+  .pf-view-btn.sel { background: var(--color-background-secondary); font-weight: 500; }
+  .pf-filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .pf-toggle { font-size: 12px; padding: 3px 11px; border-radius: 99px; border: 1.5px solid; cursor: pointer; background: transparent; font-family: var(--font-sans); }
+  .pf-toggle.pf-int { color: #185FA5; border-color: #378ADD; }
+  .pf-toggle.pf-int.sel { background: #E6F1FB; }
+  .pf-toggle.pf-dec { color: #854F0B; border-color: #BA7517; }
+  .pf-toggle.pf-dec.sel { background: #FAEEDA; }
+  .pf-toggle.pf-build { color: #3B6D11; border-color: #639922; }
+  .pf-toggle.pf-build.sel { background: #EAF3DE; }
+  .pf-toggle.pf-all { color: var(--color-text-secondary); border-color: var(--color-border-secondary); }
+  .pf-toggle.pf-all.sel { background: var(--color-background-secondary); }
+  .pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .pf-item { border-radius: var(--border-radius-md); padding: 10px 12px; border-left: 3px solid; display: none; }
+  .pf-item.show { display: block; }
+  .pf-item.pi { border-left-color: #378ADD; background: #E6F1FB; }
+  .pf-item.pd { border-left-color: #BA7517; background: #FAEEDA; }
+  .pf-item.pb { border-left-color: #639922; background: #EAF3DE; }
+  .pf-tag { font-size: 10px; font-weight: 500; margin-bottom: 4px; }
+  .pi .pf-tag { color: #185FA5; }
+  .pd .pf-tag { color: #854F0B; }
+  .pb .pf-tag { color: #3B6D11; }
+  .pf-text { font-size: 12px; color: var(--color-text-primary); line-height: 1.5; }
+
+  /* TRIGGER LOGIC */
+  .trig-intro { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 1.25rem; line-height: 1.6; }
+  .trig-block { margin-bottom: 1.25rem; border-radius: var(--border-radius-lg); border: 0.5px solid; overflow: hidden; }
+  .tb-clinical { border-color: var(--color-border-danger); }
+  .tb-churn { border-color: #BA7517; }
+  .tb-caseload { border-color: var(--color-border-warning); }
+  .trig-header { padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+  .th-clinical { background: var(--color-background-danger); }
+  .th-churn { background: #FAEEDA; }
+  .th-caseload { background: var(--color-background-warning); }
+  .trig-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .td-clinical { background: #A32D2D; }
+  .td-churn { background: #BA7517; }
+  .td-caseload { background: #854F0B; }
+  .trig-name { font-size: 13px; font-weight: 500; }
+  .tn-clinical { color: var(--color-text-danger); }
+  .tn-churn { color: #854F0B; }
+  .tn-caseload { color: var(--color-text-warning); }
+  .trig-type { font-size: 11px; margin-left: auto; padding: 2px 8px; border-radius: 99px; border: 1px solid; background: transparent; color: var(--color-text-tertiary); border-color: var(--color-border-secondary); }
+  .trig-body { background: var(--color-background-primary); padding: 12px 14px; }
+  .tg { margin-bottom: 10px; }
+  .tg-label { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .ti { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .ti:last-child { border-bottom: none; }
+  .ti-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--color-text-tertiary); flex-shrink: 0; margin-top: 6px; }
+  .ti-body { flex: 1; }
+  .ti-text { font-size: 12px; color: var(--color-text-primary); line-height: 1.5; }
+  .ti-src { font-size: 11px; color: var(--color-text-tertiary); margin-top: 1px; }
+  .tag-auto { font-size: 10px; padding: 1px 7px; border-radius: 99px; background: var(--color-background-info); color: var(--color-text-info); margin-left: 5px; display: inline-block; vertical-align: middle; }
+  .tag-manual { font-size: 10px; padding: 1px 7px; border-radius: 99px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-secondary); margin-left: 5px; display: inline-block; vertical-align: middle; }
+  .trig-footer { font-size: 12px; color: var(--color-text-secondary); padding: 8px 0 0; border-top: 0.5px solid var(--color-border-tertiary); margin-top: 6px; line-height: 1.5; }
+  .notify-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 0.5px solid var(--color-border-tertiary); }
+  .notify-chip { font-size: 11px; padding: 2px 9px; border-radius: 99px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-secondary); }
+  .notify-lbl { font-size: 11px; color: var(--color-text-tertiary); }
+
+  /* PROTOTYPE BANNER */
+  .proto-banner { background: #EEEDFE; border: 0.5px solid #AFA9EC; border-radius: var(--border-radius-md); padding: 8px 16px; font-size: 12px; color: #534AB7; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px; }
+  .proto-dot { width: 6px; height: 6px; border-radius: 50%; background: #534AB7; flex-shrink: 0; }
+
+  @media (max-width: 640px) {
+    .three-col { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .pf-grid { grid-template-columns: 1fr; }
+    .cq-fields { grid-template-columns: 1fr; }
+    .page { padding: 1rem 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-brand-dot"></div>
+    Cartwheel
+  </div>
+  <div class="nav-breadcrumb">
+    Provider Operations &nbsp;/&nbsp; <span>Provider CRM</span> &nbsp;/&nbsp; <span>Sarah Chen</span>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">Prototype v9</span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <div class="proto-banner">
+    <div class="proto-dot"></div>
+    This is a prototype for product handoff. All data is illustrative. See product flags &amp; callouts at the bottom for open decisions and integration requirements.
+  </div>
+
+  <div class="crm">
+
+    <div class="top-bar">
+      <div class="identity">
+        <div class="avatar">SC</div>
+        <div>
+          <div class="pname">Sarah Chen, LCSW</div>
+          <div class="pmeta">
+            Illinois &nbsp;·&nbsp; <span id="emp-meta">Contractor (1099)</span> &nbsp;·&nbsp; NPI 1720801137
+            <span class="last-updated">Last updated Mar 18, 2026 · J. Torres</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-info">View Cartwheel profile ↗</button>
+        <button class="btn">Edit</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span class="sbadge sb-onboard">Onboarding</span>
+      <span class="status-note">Since Feb 10, 2026 &nbsp;·&nbsp; Syncs from Cartwheel</span>
+    </div>
+
+    <div class="flags-row">
+      <span class="flags-label">Flags</span>
+      <span class="flag-pill fp-clinical" id="fp-clinical" onclick="showTab('clinical',document.querySelector('[data-tab=clinical]'))">Clinical concern — Mar 14, J. Torres</span>
+      <span class="flag-pill fp-churn inactive" id="fp-churn" onclick="showTab('clinical',document.querySelector('[data-tab=clinical]'))">Churn risk</span>
+      <span class="flag-pill fp-caseload inactive" id="fp-caseload" onclick="showTab('clinical',document.querySelector('[data-tab=clinical]'))">Caseload concern</span>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="mcard">
+        <div class="mlabel">Caseload <span style="font-size:10px;color:var(--color-text-tertiary)">4 open spots</span></div>
+        <div class="mval">7 <span style="font-size:13px;color:var(--color-text-tertiary)">/ 11</span></div>
+        <div class="msub">current / target</div>
+        <div class="bar"><div class="bar-fill" style="width:64%;background:#3b6d11"></div></div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel" id="avail-label">Availability</div>
+        <div class="mval" id="avail-val">10</div>
+        <div class="msub" id="avail-sub">hrs / week</div>
+        <div class="w2-cap-warn" id="w2-cap-warn">⚠ Approaching 28hr W2 cap</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Taking new clients</div>
+        <div class="mval" style="font-size:15px;padding-top:6px"><span class="badge bg">Yes</span></div>
+        <div class="msub">$45 / hr &nbsp;·&nbsp; care based</div>
+      </div>
+    </div>
+
+    <div class="tab-row">
+      <span class="tab active" data-tab="admin" onclick="showTab('admin',this)">Admin</span>
+      <span class="tab" data-tab="onboarding" onclick="showTab('onboarding',this)">Onboarding</span>
+      <span class="tab" data-tab="insurance" onclick="showTab('insurance',this)">Insurance</span>
+      <span class="tab" data-tab="clinical" onclick="showTab('clinical',this)">Clinical quality</span>
+      <span class="tab" data-tab="offboarding" onclick="showTab('offboarding',this)">Offboarding / Pause</span>
+      <span class="tab" data-tab="reactivation" onclick="showTab('reactivation',this)">Reactivation</span>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="tab-admin" class="tab-panel active">
+      <div class="three-col">
+        <div class="card">
+          <div class="ctitle">Employment</div>
+          <div class="frow"><span class="fkey">Type</span><span class="fval" id="emp-type-display">Contractor (1099)</span></div>
+          <div class="frow"><span class="fkey">Start date</span><span class="fval">Apr 21, 2025</span></div>
+          <div class="frow"><span class="fkey">State(s)</span><span class="fval">Illinois</span></div>
+          <div class="frow"><span class="fkey">Supervisor</span><span class="fval">Jessica Nielson</span></div>
+          <div class="frow"><span class="fkey">District conflicts</span><span class="fval">N/A</span></div>
+          <div class="frow"><span class="fkey">School conflicts</span><span class="fval">N/A</span></div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Caseload & identifiers</div>
+          <div class="frow"><span class="fkey">Target caseload</span><span class="fval">11</span></div>
+          <div class="frow"><span class="fkey">Current caseload</span><span class="fval">7 <span style="font-size:11px;color:var(--color-text-tertiary)">manual</span></span></div>
+          <div class="frow"><span class="fkey">Open spots</span><span class="fval">4</span></div>
+          <div class="frow"><span class="fkey">Taking new clients</span><span class="fval"><span class="badge bg">Yes</span></span></div>
+          <div class="frow"><span class="fkey">NPI</span><span class="fval mono">1720801137</span></div>
+          <div class="frow"><span class="fkey">DEA number</span><span class="fval" style="color:var(--color-text-tertiary)">Not entered</span></div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Compensation</div>
+          <div class="frow"><span class="fkey">Hourly rate</span><span class="fval">$45.00 / hr</span></div>
+          <div class="frow"><span class="fkey">Care based pay</span><span class="fval"><span class="badge bg">True</span></span></div>
+          <div class="frow"><span class="fkey">Expected contribution</span><span class="fval">10 hrs / wk</span></div>
+          <div class="frow"><span class="fkey">Rippling ID</span><span class="fval mono">407</span></div>
+          <div class="frow"><span class="fkey">Est. weekly (current)</span><span class="fval">$315</span></div>
+          <div class="frow"><span class="fkey">Est. weekly (target)</span><span class="fval">$495</span></div>
+          <div style="margin-top:10px"><a href="#" class="notes-link">View pay summary in Rippling ↗</a></div>
+        </div>
+      </div>
+      <div class="full card">
+        <div class="ctitle">Notes & relationship context</div>
+        <textarea class="tn" style="min-height:72px">Prefers afternoon slots. Bilingual (Mandarin). Called Mar 10 — adjusting schedule after recent move, expects to stabilize by May. Prefers Slack, best reached early afternoon.</textarea>
+      </div>
+      <div class="full card">
+        <div class="ctitle">Special projects / committees</div>
+        <textarea class="tn" style="min-height:44px" placeholder="e.g. DEI committee, onboarding pilot cohort...">Onboarding pilot cohort Q1 2026</textarea>
+      </div>
+    </div>
+
+    <!-- ONBOARDING -->
+    <div id="tab-onboarding" class="tab-panel">
+      <div class="full card">
+        <div class="ctitle">Milestones</div>
+        <div class="timeline">
+          <div class="tstep"><div class="tdot done"></div><div class="tlabel">Application</div><div class="tdate">Jan 15</div></div>
+          <div class="tstep"><div class="tdot done"></div><div class="tlabel">Credentialing</div><div class="tdate">Feb 1</div></div>
+          <div class="tstep"><div class="tdot done"></div><div class="tlabel">Training</div><div class="tdate">Feb 20</div></div>
+          <div class="tstep"><div class="tdot now"></div><div class="tlabel">First session</div><div class="tdate">Pending</div></div>
+          <div class="tstep"><div class="tdot"></div><div class="tlabel">Active</div><div class="tdate">—</div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="ctitle">Checklist</div>
+          <div class="frow"><span class="fkey">Background check</span><span class="fval"><span class="badge bg">Complete</span></span></div>
+          <div class="frow"><span class="fkey">HIPAA training</span><span class="fval"><span class="badge bg">Complete</span></span></div>
+          <div class="frow"><span class="fkey">License verified</span><span class="fval"><span class="badge bg">Complete</span></span></div>
+          <div class="frow"><span class="fkey">Contract signed</span><span class="fval"><span class="badge by">Pending</span></span></div>
+          <div class="frow"><span class="fkey">Portal access</span><span class="fval"><span class="badge by">Pending</span></span></div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Dates</div>
+          <div class="frow"><span class="fkey">Onboarding start</span><span class="fval">Feb 10, 2026</span></div>
+          <div class="frow"><span class="fkey">Expected active</span><span class="fval">Apr 21, 2026</span></div>
+          <div class="frow"><span class="fkey">Days since clearance</span><span class="fval">26 days</span></div>
+          <div class="frow"><span class="fkey">First intake</span><span class="fval" style="color:var(--color-text-tertiary)">Not yet</span></div>
+          <div class="frow"><span class="fkey">Post card sent</span><span class="fval"><span class="badge bgr">No</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSURANCE -->
+    <div id="tab-insurance" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="ctitle">Credentialed — Illinois</div>
+          <div class="ins-pills">
+            <span class="badge bg" style="margin:2px">Aetna Better Health Medicaid IL</span>
+            <span class="badge bg" style="margin:2px">Aetna IL</span>
+            <span class="badge bg" style="margin:2px">Ambetter from Meridian</span>
+            <span class="badge bg" style="margin:2px">BCBS IL Commercial</span>
+            <span class="badge bg" style="margin:2px">BCBS IL Medicaid</span>
+            <span class="badge bg" style="margin:2px">CountyCare Medicaid</span>
+            <span class="badge bg" style="margin:2px">GEHA IL</span>
+            <span class="badge bg" style="margin:2px">Illinois Medicaid</span>
+            <span class="badge bg" style="margin:2px">Meridian Health IL</span>
+            <span class="badge bg" style="margin:2px">Meritain Health IL</span>
+            <span class="badge bg" style="margin:2px">Molina Medicaid IL</span>
+            <span class="badge bg" style="margin:2px">Oscar Health IL</span>
+            <span class="badge bg" style="margin:2px">UMR IL</span>
+            <span class="badge bg" style="margin:2px">United/Optum Commercial IL</span>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary)">
+            <div style="font-size:10px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">National</div>
+            <span class="badge bb">Ready for Uninsured</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Pending credentialing</div>
+          <div class="frow"><span class="fkey">Cigna IL</span><span class="fval"><span class="badge by">In progress</span></span></div>
+          <div class="frow"><span class="fkey">Humana IL</span><span class="fval"><span class="badge by">Submitted</span></span></div>
+          <div class="frow"><span class="fkey">Tricare</span><span class="fval"><span class="badge bgr">Not started</span></span></div>
+          <div style="margin-top:12px"><button class="btn" style="width:100%;font-size:12px">+ Add pending payer</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLINICAL QUALITY -->
+    <div id="tab-clinical" class="tab-panel">
+      <div class="full card">
+        <div class="ctitle">Flags</div>
+        <div class="cq-flag-row">
+          <input type="checkbox" class="cq-check danger" id="cq-clinical" checked onchange="updateFlags()">
+          <div style="flex:1">
+            <div class="cq-label">Clinical concern</div>
+            <div class="cq-sub" id="clinical-sub">Flagged Mar 14, 2026 · J. Torres &nbsp;·&nbsp; Loop in clinical leadership before any workflow action</div>
+            <div id="clinical-detail" class="cq-fields" style="margin-top:10px">
+              <div><div class="flabel">Concern type</div><select class="fsel" style="width:100%"><option>No-show pattern</option><option>Clinical safety</option><option>Documentation</option><option>Communication</option><option>Other</option></select></div>
+              <div><div class="flabel">Notes</div><textarea class="tn" style="min-height:54px">Missed 3 consecutive sessions. Supervisor notified. Awaiting clinical lead follow-up.</textarea></div>
+            </div>
+            <div class="cq-history">
+              <div class="cq-entry"><span class="cq-date">Mar 14 — J. Torres:</span> Flag raised after no-show pattern identified.</div>
+              <div class="cq-entry"><span class="cq-date">Mar 10 — System:</span> 3rd consecutive no-show recorded.</div>
+            </div>
+          </div>
+        </div>
+        <div class="cq-flag-row">
+          <input type="checkbox" class="cq-check warn" id="cq-churn" onchange="updateFlags()">
+          <div style="flex:1">
+            <div class="cq-label">Churn risk</div>
+            <div class="cq-sub" id="churn-sub">Not flagged · Check to flag</div>
+            <div id="churn-detail" style="display:none;margin-top:10px">
+              <div class="cq-fields">
+                <div><div class="flabel">Risk signal</div><select class="fsel" style="width:100%"><option>Going quiet / unresponsive</option><option>Explicit conversation about leaving</option><option>Caseload declining 30+ days</option><option>No intake since clearance (30+ days)</option><option>Competing role / external offer</option><option>System fatigue / disengagement</option><option>Other</option></select></div>
+                <div><div class="flabel">Notes</div><textarea class="tn" style="min-height:54px" placeholder="Context from conversation or observed pattern..."></textarea></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cq-flag-row">
+          <input type="checkbox" class="cq-check amber" id="cq-caseload" onchange="updateFlags()">
+          <div style="flex:1">
+            <div class="cq-label">Caseload concern</div>
+            <div class="cq-sub" id="caseload-sub">Not flagged · Check to flag</div>
+            <div id="caseload-detail" style="display:none;margin-top:10px">
+              <div class="cq-fields">
+                <div><div class="flabel">Concern type</div><select class="fsel" style="width:100%"><option>Caseload below target 30+ days</option><option>No new intake since clearance</option><option>Taking new clients off (no formal pause)</option><option>Availability too low for referrals</option><option>W2 approaching hours cap</option><option>Other</option></select></div>
+                <div><div class="flabel">Notes</div><textarea class="tn" style="min-height:54px" placeholder="Context on caseload pattern or concern..."></textarea></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="path-title">Path 1 — Core standards</div>
+          <div class="path-desc">Reliability & safety · falling below = immediate review</div>
+          <div class="metric-row"><span class="metric-name">Clinician-caused no-shows (quarter)</span><span class="metric-val"><span class="badge br">3</span><span class="metric-target">max 2</span></span></div>
+          <div class="metric-row"><span class="metric-name">Safety plans same-day</span><span class="metric-val"><span class="badge bg">100%</span><span class="metric-target">target 100%</span></span></div>
+          <div class="metric-row"><span class="metric-name">Communication responsiveness</span><span class="metric-val"><span class="badge bg">On track</span></span></div>
+          <div class="metric-row"><span class="metric-name">Compliance trainings</span><span class="metric-val"><span class="badge bg">100%</span><span class="metric-target">by deadline</span></span></div>
+          <div class="metric-row"><span class="metric-name">Quality snapshot (overall)</span><span class="metric-val"><span class="badge by">3.1</span><span class="metric-target">min 3.0</span></span></div>
+          <div class="prod-note">Pulls from Looker / Healthie · read-only</div>
+        </div>
+        <div class="card">
+          <div class="path-title">Path 2 — Performance standards</div>
+          <div class="path-desc">Sustained patterns · falling below = monitoring window</div>
+          <div class="metric-row"><span class="metric-name">Documentation on time</span><span class="metric-val"><span class="badge by">84%</span><span class="metric-target">target ≥90%</span></span></div>
+          <div class="metric-row"><span class="metric-name">Treatment plans current</span><span class="metric-val"><span class="badge bg">88%</span><span class="metric-target">target ≥80%</span></span></div>
+          <div class="metric-row"><span class="metric-name">CANS/CALOCUS current</span><span class="metric-val"><span class="badge bg">82%</span><span class="metric-target">target ≥80%</span></span></div>
+          <div class="metric-row"><span class="metric-name">On-time session starts</span><span class="metric-val"><span class="badge bg">97%</span><span class="metric-target">target ≥95%</span></span></div>
+          <div class="metric-row"><span class="metric-name">Call-outs (30 days)</span><span class="metric-val"><span class="badge bg">1</span><span class="metric-target">max 3</span></span></div>
+          <div class="metric-row"><span class="metric-name">Parent engagement</span><span class="metric-val"><span class="badge by">61%</span><span class="metric-target">target 70%</span></span></div>
+          <div class="metric-row"><span class="metric-name">Peak availability</span><span class="metric-val"><span class="badge bg">6 hrs/wk</span><span class="metric-target">min 4</span></span></div>
+          <div class="prod-note">Pending: complaints, reassignments, no-join (Quality Snapshot 2.0)</div>
+        </div>
+      </div>
+      <div class="full card">
+        <div class="path-title" style="margin-bottom:2px">Path 3 — Excellence indicators</div>
+        <div class="path-desc">Recognition, contract prioritization, and retention strategy</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">
+          <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Documentation ≥95% / 90 days</div><span class="badge bgr">Not yet</span></div>
+          <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Quality snapshot ≥4.0 / 2 cycles</div><span class="badge bgr">Not yet</span></div>
+          <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Zero safety flags / 6 months</div><span class="badge bgr">Not yet</span></div>
+          <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Consistent family + school engagement</div><span class="badge bgr">Not yet</span></div>
+          <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Proactive collaboration / mentorship</div><span class="badge bgr">Not yet</span></div>
+          <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Reliable scheduling / zero instability</div><span class="badge bgr">Not yet</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFFBOARDING / PAUSE -->
+    <div id="tab-offboarding" class="tab-panel">
+      <div id="ob-warn" class="warn-banner danger show">Clinical concern is active — loop in clinical leadership before proceeding.</div>
+      <div class="two-col">
+        <div class="card">
+          <div class="ctitle">Details</div>
+          <div class="frow"><span class="fkey">Date received</span><input type="date" class="di" value="2026-03-14"></div>
+          <div class="frow"><span class="fkey">Last effective date of care</span><input type="date" class="di" value="2026-04-14"></div>
+          <div class="frow"><span class="fkey">Reason</span><select class="fsel"><option>— select —</option><option>Burnout</option><option>New job</option><option>Personal reasons</option><option>Relocation</option><option>Unresponsive</option><option>Other</option></select></div>
+          <div class="frow"><span class="fkey">Employment type</span>
+            <div class="et-row"><button class="et-btn et-active-1099" id="et-1099" onclick="setET('1099')">1099</button><button class="et-btn" id="et-w2" onclick="setET('w2')">W2</button></div>
+          </div>
+          <div class="frow"><span class="fkey">Clinical concern</span><span class="fval"><span class="badge br" id="ob-flag-val">Flagged</span></span></div>
+          <div id="w2-note" style="display:none;margin-top:8px;font-size:11px;padding:6px 8px;background:var(--color-background-warning);color:var(--color-text-warning);border-radius:var(--border-radius-md)">W2: HR + benefits offboarding required. Different notice period applies.</div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Call & outcome</div>
+          <div class="call-row"><input type="checkbox" class="call-check"><div><div class="call-label">Call scheduled</div><div class="call-note">Syncs from NeetoCal · manual until integration</div></div></div>
+          <div class="divider"></div>
+          <div class="section-label">Outcome</div>
+          <div class="out-row">
+            <button class="out-btn" onclick="setOut(this,'sel-off')">Offboarded</button>
+            <button class="out-btn" onclick="setOut(this,'sel-pause')">Converted to pause</button>
+            <button class="out-btn" onclick="setOut(this,'sel-retain')">Retained</button>
+          </div>
+          <div class="divider"></div>
+          <div class="section-label">If paused</div>
+          <div class="frow"><span class="fkey">Pause start date</span><input type="date" class="di" id="pause-start" onchange="calcReact()"></div>
+          <div class="frow"><span class="fkey">Pause reason</span><input type="text" class="di" id="pause-reason" placeholder="e.g. personal leave" style="width:160px"></div>
+          <div class="frow"><span class="fkey">Reactivation target</span><span class="fval" id="react-val" style="color:var(--color-text-tertiary)">Set pause start date</span></div>
+        </div>
+      </div>
+      <div class="full card"><div class="ctitle">Call notes / save attempt</div><textarea class="tn" style="min-height:72px" placeholder="Document call notes, save attempt, reason details..."></textarea></div>
+    </div>
+
+    <!-- REACTIVATION -->
+    <div id="tab-reactivation" class="tab-panel">
+      <div id="ra-warn" class="warn-banner danger show">Clinical concern is active — clinical leadership must approve before reactivation.</div>
+      <div class="pause-summary">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+          <div><div class="ps-label">Pause start</div><div class="ps-val" id="ps-start-disp">—</div></div>
+          <div><div class="ps-label">Pause reason</div><div class="ps-val" id="ps-reason-disp">—</div></div>
+          <div><div class="ps-label">Reactivation target</div><div class="ps-val" id="ps-react-disp">—</div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="ctitle">Details</div>
+          <div class="frow"><span class="fkey">Reactivation trigger date</span><span class="fval" id="react-trigger" style="color:var(--color-text-tertiary)">Auto: pause start + 90 days</span></div>
+          <div class="frow"><span class="fkey">Clinical concern</span><span class="fval"><span class="badge br" id="ra-flag-val">Flagged</span></span></div>
+          <div class="call-row"><input type="checkbox" class="call-check"><div><div class="call-label">Reactivation call scheduled</div><div class="call-note">Required before reactivation · syncs from NeetoCal</div></div></div>
+          <div class="call-row" style="border-bottom:none"><input type="checkbox" class="call-check"><div><div class="call-label">Systems verified (Healthie, Portal, Okta, Gmail)</div><div class="call-note">Confirm on reactivation call</div></div></div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Outcome</div>
+          <div class="out-row">
+            <button class="out-btn" onclick="setOut(this,'sel-retain')">Reactivated</button>
+            <button class="out-btn" onclick="setOut(this,'sel-off')">Remains offboarded</button>
+            <button class="out-btn" onclick="setOut(this,'sel-pause')">Declined return</button>
+          </div>
+          <div class="frow"><span class="fkey">Confirmed active date</span><input type="date" class="di"></div>
+        </div>
+      </div>
+      <div class="full card"><div class="ctitle">Reactivation call notes</div><textarea class="tn" style="min-height:72px" placeholder="Availability, caseload preferences, access issues, context from call..."></textarea></div>
+    </div>
+
+    <!-- PRODUCT FLAGS PANEL -->
+    <div class="pf-panel">
+      <div class="pf-panel-header">
+        <div class="pf-panel-title">Product flags & callouts</div>
+        <div class="pf-view-row">
+          <button class="pf-view-btn sel" onclick="switchPFView('flags',this)">Flags</button>
+          <button class="pf-view-btn" onclick="switchPFView('triggers',this)">Flag trigger logic</button>
+        </div>
+      </div>
+
+      <div id="pf-flags-view">
+        <div class="pf-filter-row">
+          <button class="pf-toggle pf-all sel" onclick="filterFlags('all',this)">All</button>
+          <button class="pf-toggle pf-dec" onclick="filterFlags('pd',this)">Decision needed</button>
+          <button class="pf-toggle pf-int" onclick="filterFlags('pi',this)">Integration</button>
+          <button class="pf-toggle pf-build" onclick="filterFlags('pb',this)">Build needed</button>
+        </div>
+        <div class="pf-grid">
+          <div class="pf-item pd show"><div class="pf-tag">Decision needed</div><div class="pf-text">Status source of truth — Cartwheel or Salesforce? Lifecycle doc notes both should be source of truth. Must confirm before building read-only badge.</div></div>
+          <div class="pf-item pi show"><div class="pf-tag">Integration</div><div class="pf-text">NeetoCal → "call scheduled" field on Offboarding and Reactivation tabs. Needs webhook or sync. Manual checkbox fallback for now.</div></div>
+          <div class="pf-item pd show"><div class="pf-tag">Decision needed</div><div class="pf-text">Current caseload — manual entry or auto-pulled from Cartwheel client assignments? Core to churn + caseload flags. Backend decision needed.</div></div>
+          <div class="pf-item pi show"><div class="pf-tag">Integration</div><div class="pf-text">Supervisor full name — Salesforce has this field but lifecycle doc flags it as "not updated for all." Data hygiene needed before reliable display.</div></div>
+          <div class="pf-item pb show"><div class="pf-tag">Build needed</div><div class="pf-text">Reactivation auto-calc (pause start + 90 days) must persist across sessions and surface as a proactive reminder/alert, not just display once.</div></div>
+          <div class="pf-item pb show"><div class="pf-tag">Build needed</div><div class="pf-text">All 3 flags (clinical, churn, caseload) need notification routing: clinical → clinical leadership + CM. Churn/caseload → PSA + ops. Not just visual.</div></div>
+          <div class="pf-item pd show"><div class="pf-tag">Decision needed</div><div class="pf-text">W2 vs 1099 offboarding differences — HR/People Ops must define what changes. Lifecycle doc notes employment type "isn't updated for all" in Salesforce.</div></div>
+          <div class="pf-item pd show"><div class="pf-tag">Decision needed</div><div class="pf-text">Does this CRM replace the Google Form for offboarding/pause? If yes, the Form Response Tracker is also replaced. Confirm with ops before building.</div></div>
+          <div class="pf-item pb show"><div class="pf-tag">Build needed</div><div class="pf-text">RBAC / permissions — who can edit clinical flag? Who sees comp? Who can set churn/caseload flags? Roles must be defined before product builds this.</div></div>
+          <div class="pf-item pi show"><div class="pf-tag">Integration</div><div class="pf-text">Clinical quality metrics (Path 1 & 2) must pull from Looker/Healthie as read-only. Data pipeline needed. Coordinate timing with Quality Snapshot 2.0.</div></div>
+          <div class="pf-item pd show"><div class="pf-tag">Decision needed</div><div class="pf-text">Churn risk auto-triggers are anecdotal today. Automated detection requires caseload + intake + availability data to be reliable. Manual flag only until then.</div></div>
+          <div class="pf-item pb show"><div class="pf-tag">Build needed</div><div class="pf-text">"Days since clearance" + first intake should auto-calc and trigger a churn risk alert at 30 days (45 for IL, GA, NY, NJ, PA).</div></div>
+        </div>
+      </div>
+
+      <div id="pf-triggers-view" style="display:none">
+        <div class="trig-intro">Defines what makes each flag go bold vs faded. Manual = human checks the box. Automated = data threshold triggers it. All flags stamp date + who flagged. Auto-triggers should surface as suggestions for human confirmation before fully activating.</div>
+
+        <div class="trig-block tb-clinical">
+          <div class="trig-header th-clinical">
+            <div class="trig-dot td-clinical"></div>
+            <span class="trig-name tn-clinical">Clinical concern</span>
+            <span class="trig-type">Manual only</span>
+          </div>
+          <div class="trig-body">
+            <div class="tg"><div class="tg-label">Goes bold when</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Clinical manager or authorized user checks the "Clinical concern" checkbox on the Clinical Quality tab <span class="tag-manual">Manual</span></div><div class="ti-src">Based on human judgment — no automated threshold</div></div></div>
+            </div>
+            <div class="tg"><div class="tg-label">Required on flag</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Concern type (dropdown) + free text notes + auto-stamped date + flagged-by user</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Each note appends to history log with date + author — never overwrites (audit trail)</div></div></div>
+            </div>
+            <div class="tg"><div class="tg-label">Cascades to</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Red warning banner on Offboarding/Pause and Reactivation tabs</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">"Flagged" badge on clinical concern field within workflow tabs</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Inline dot + text in provider header meta row</div></div></div>
+            </div>
+            <div class="trig-footer">Bold = active. Faded = not flagged. Unchecking clears visual state but history log is preserved.</div>
+            <div class="notify-row"><span class="notify-lbl">Notifies:</span><span class="notify-chip">Clinical leadership</span><span class="notify-chip">Assigned supervisor</span><span class="notify-chip">Clinical manager</span></div>
+          </div>
+        </div>
+
+        <div class="trig-block tb-churn">
+          <div class="trig-header th-churn">
+            <div class="trig-dot td-churn"></div>
+            <span class="trig-name tn-churn">Churn risk</span>
+            <span class="trig-type">Manual now · auto future</span>
+          </div>
+          <div class="trig-body">
+            <div class="tg"><div class="tg-label">Goes bold when — manual (now)</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">PSA or CM checks the "Churn risk" box and selects a risk signal <span class="tag-manual">Manual</span></div><div class="ti-src">Based on observed disengagement, conversation about leaving, or system fatigue</div></div></div>
+            </div>
+            <div class="tg"><div class="tg-label">Goes bold when — automated (future build)</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">No client intake for 30+ days post-clearance (45+ for IL, GA, NY, NJ, PA) <span class="tag-auto">Auto</span></div><div class="ti-src">Source: Healthie first intake timestamp · lifecycle doc avg = 22 days</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Caseload declining for 2+ consecutive months with no pause on record <span class="tag-auto">Auto</span></div><div class="ti-src">Source: Cartwheel client assignments or manual caseload field</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Taking new clients toggled off 60+ days without a formal pause <span class="tag-auto">Auto</span></div><div class="ti-src">Source: Cartwheel Portal intake toggle + pause start date field</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Unresponsive to 2+ consecutive PSA outreach attempts <span class="tag-auto">Auto</span></div><div class="ti-src">Source: NeetoCal / Freshservice / Kustomer log — pending integration</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Quality snapshot trending down for 60+ days sustained <span class="tag-auto">Auto</span></div><div class="ti-src">Source: Looker quality dashboard · Path 1 threshold = &lt;3.0</div></div></div>
+            </div>
+            <div class="trig-footer">Bold = active. Auto-triggers should surface as suggestions — human confirms before flag fully activates. Prevents false positives.</div>
+            <div class="notify-row"><span class="notify-lbl">Notifies:</span><span class="notify-chip">PSA team</span><span class="notify-chip">Clinical manager</span></div>
+          </div>
+        </div>
+
+        <div class="trig-block tb-caseload">
+          <div class="trig-header th-caseload">
+            <div class="trig-dot td-caseload"></div>
+            <span class="trig-name tn-caseload">Caseload concern</span>
+            <span class="trig-type">Manual now · auto future</span>
+          </div>
+          <div class="trig-body">
+            <div class="tg"><div class="tg-label">Goes bold when — manual (now)</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">PSA or operations checks the "Caseload concern" box and selects a concern type <span class="tag-manual">Manual</span></div><div class="ti-src">Based on ops review, referral patterns, or direct conversation with provider</div></div></div>
+            </div>
+            <div class="tg"><div class="tg-label">Goes bold when — automated (future build)</div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Current caseload below target for 30+ consecutive days <span class="tag-auto">Auto</span></div><div class="ti-src">Source: current caseload field vs target caseload field</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Open spots = target caseload (caseload near 0) for 14+ days <span class="tag-auto">Auto</span></div><div class="ti-src">Source: current caseload field · edge case for new or returning providers</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">W2 provider hours used ≥25 of 28hr cap <span class="tag-auto">Auto</span></div><div class="ti-src">Source: hours tracking field · W2 employment type required</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Peak availability &lt;4 hrs/week for 2+ consecutive weeks <span class="tag-auto">Auto</span></div><div class="ti-src">Source: Cartwheel scheduling system · Path 2 threshold from performance framework</div></div></div>
+              <div class="ti"><div class="ti-dot"></div><div class="ti-body"><div class="ti-text">Taking new clients off without formal pause and no explanation on record <span class="tag-auto">Auto</span></div><div class="ti-src">Source: Cartwheel Portal intake toggle</div></div></div>
+            </div>
+            <div class="trig-footer">Bold = active. Differs from churn risk — this is operational (capacity/fill), not necessarily a retention signal.</div>
+            <div class="notify-row"><span class="notify-lbl">Notifies:</span><span class="notify-chip">PSA team</span><span class="notify-chip">Operations</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function showTab(id,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(el&&el.classList&&el.classList.contains('tab')){el.classList.add('active');}
+  else{var t=document.querySelector('[data-tab='+id+']');if(t)t.classList.add('active');}
+}
+
+function updateFlags(){
+  const clinical=document.getElementById('cq-clinical').checked;
+  const churn=document.getElementById('cq-churn').checked;
+  const caseload=document.getElementById('cq-caseload').checked;
+  const now='Mar 18, 2026 · You';
+  const fpc=document.getElementById('fp-clinical');
+  const fpch=document.getElementById('fp-churn');
+  const fpcs=document.getElementById('fp-caseload');
+
+  clinical?fpc.classList.remove('inactive'):fpc.classList.add('inactive');
+
+  function setPill(pill,active,label,dateStr){
+    if(active){
+      pill.classList.remove('inactive');
+      pill.innerHTML='<span style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;flex-shrink:0;margin-right:5px"></span>'+label+' — '+dateStr;
+    } else {
+      pill.classList.add('inactive');
+      pill.innerHTML='<span style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;flex-shrink:0;margin-right:5px"></span>'+label;
+    }
+  }
+  setPill(fpch,churn,'Churn risk',now);
+  setPill(fpcs,caseload,'Caseload concern',now);
+
+  document.getElementById('churn-sub').textContent=churn?'Flagged '+now:'Not flagged · Check to flag';
+  document.getElementById('churn-detail').style.display=churn?'block':'none';
+  document.getElementById('caseload-sub').textContent=caseload?'Flagged '+now:'Not flagged · Check to flag';
+  document.getElementById('caseload-detail').style.display=caseload?'block':'none';
+
+  const obv=document.getElementById('ob-flag-val');
+  const rav=document.getElementById('ra-flag-val');
+  const obw=document.getElementById('ob-warn');
+  const raw=document.getElementById('ra-warn');
+  if(clinical){obv.className='badge br';obv.textContent='Flagged';rav.className='badge br';rav.textContent='Flagged';obw.classList.add('show');raw.classList.add('show');}
+  else{obv.className='badge bgr';obv.textContent='None';rav.className='badge bgr';rav.textContent='None';obw.classList.remove('show');raw.classList.remove('show');}
+}
+
+function setET(t){
+  const is99=t==='1099';
+  document.getElementById('et-1099').className='et-btn'+(is99?' et-active-1099':'');
+  document.getElementById('et-w2').className='et-btn'+(is99?'':' et-active-w2');
+  document.getElementById('w2-note').style.display=is99?'none':'block';
+  document.getElementById('emp-type-display').textContent=is99?'Contractor (1099)':'W2 Employee';
+  document.getElementById('emp-meta').textContent=is99?'Contractor (1099)':'W2 Employee';
+  document.getElementById('w2-cap-warn').style.display=is99?'none':'block';
+  if(!is99){document.getElementById('avail-label').textContent='Hours used / cap';document.getElementById('avail-val').textContent='22';document.getElementById('avail-sub').textContent='of 28hr W2 cap';}
+  else{document.getElementById('avail-label').textContent='Availability';document.getElementById('avail-val').textContent='10';document.getElementById('avail-sub').textContent='hrs / week';}
+}
+
+function setOut(el,cls){
+  el.parentElement.querySelectorAll('.out-btn').forEach(b=>b.className='out-btn');
+  el.classList.add(cls);
+}
+
+function calcReact(){
+  const v=document.getElementById('pause-start').value;
+  const r=document.getElementById('pause-reason').value||'—';
+  if(!v)return;
+  const d=new Date(v);d.setDate(d.getDate()+90);
+  const s=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const ps=new Date(v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('react-val').textContent=s;
+  document.getElementById('react-val').style.color='var(--color-text-primary)';
+  document.getElementById('react-trigger').textContent=s;
+  document.getElementById('react-trigger').style.color='var(--color-text-primary)';
+  document.getElementById('ps-start-disp').textContent=ps;
+  document.getElementById('ps-reason-disp').textContent=r;
+  document.getElementById('ps-react-disp').textContent=s;
+}
+
+function switchPFView(view,btn){
+  document.querySelectorAll('.pf-view-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById('pf-flags-view').style.display=view==='flags'?'block':'none';
+  document.getElementById('pf-triggers-view').style.display=view==='triggers'?'block':'none';
+}
+
+function filterFlags(type,btn){
+  document.querySelectorAll('.pf-toggle').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.querySelectorAll('.pf-item').forEach(item=>{
+    if(type==='all'||item.classList.contains(type)){item.classList.add('show');}
+    else{item.classList.remove('show');}
+  });
+}
+</script>
+</body>
+</html>
